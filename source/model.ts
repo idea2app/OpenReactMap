@@ -66,6 +66,14 @@ export class OpenReactMapModel {
     @observable
     accessor reversedAddress: AddressLocation | undefined;
 
+    @observable
+    accessor selectedPosition: LatLngTuple | undefined;
+
+    selectedAddress?: string;
+    searchVersion = 0;
+    selectionVersion = 0;
+    reverseVersion = 0;
+
     @computed
     get reversedAddressText() {
         return (
@@ -92,36 +100,81 @@ export class OpenReactMapModel {
      * @see https://nominatim.org/release-docs/develop/api/Search/
      */
     async search(address: string) {
+        if (address === this.selectedAddress) return this.searchList;
+
+        const version = ++this.searchVersion;
+        this.selectionVersion++;
+        this.reverseVersion++;
+        this.selectedPosition = undefined;
+        this.selectedAddress = undefined;
+
         const { body } = await this.nominatimClient.get<PossibleLocation[]>(
             `search?${new URLSearchParams({ q: address, format: 'json' })}`
         );
-        return (this.searchList = body);
+        if (!Array.isArray(body))
+            throw new Error('Nominatim search returned an invalid response.');
+
+        return version === this.searchVersion ? (this.searchList = body) : body;
     }
 
     /**
      * @see https://nominatim.org/release-docs/develop/api/Reverse/
      */
     async reverse(lat: number, lon: number) {
-        const { body } = await this.nominatimClient.get<AddressLocation>(
-            `reverse?${buildURLData({ lat, lon, format: 'json' })}`
-        );
+        const version = ++this.reverseVersion;
+
+        const { body } = await this.nominatimClient.get<
+            AddressLocation | { error: string }
+        >(`reverse?${buildURLData({ lat, lon, format: 'json' })}`);
+
+        if (version !== this.reverseVersion) return;
+        if (
+            !body ||
+            typeof body !== 'object' ||
+            !('address' in body) ||
+            !body.address ||
+            typeof body.address !== 'object' ||
+            typeof body.display_name !== 'string'
+        )
+            throw new Error(
+                `Nominatim reverse geocoding returned no address: ${JSON.stringify(body)}`
+            );
         return (this.reversedAddress = body);
     }
 
-    static addressTextOf({
-        address: {
-            country,
-            state,
-            state_district,
-            town,
-            village,
-            road,
-            neighbourhood,
-            building,
-            house_number,
-            amenity
-        }
-    }: AddressLocation) {
+    async selectAddress(lat: number, lon: number) {
+        const version = ++this.selectionVersion;
+        this.searchVersion++;
+        this.selectedPosition = [lat, lon];
+
+        const location = await this.reverse(lat, lon);
+        if (!location || version !== this.selectionVersion) return;
+
+        const address =
+            OpenReactMapModel.addressTextOf(location, '') ||
+            location.display_name;
+        this.selectedAddress = address;
+
+        return { title: location.display_name, address };
+    }
+
+    static addressTextOf(
+        {
+            address: {
+                country,
+                state,
+                state_district,
+                town,
+                village,
+                road,
+                neighbourhood,
+                building,
+                house_number,
+                amenity
+            }
+        }: AddressLocation,
+        separator = ' '
+    ) {
         return [
             country,
             state,
@@ -135,6 +188,6 @@ export class OpenReactMapModel {
             amenity
         ]
             .filter(Boolean)
-            .join(' ');
+            .join(separator);
     }
 }

@@ -103,5 +103,5 @@ export default function ExampleMap() {
 [3]: https://react.dev/
 [4]: https://libraries.io/npm/open-react-map
 [5]: https://github.com/idea2app/OpenReactMap/actions/workflows/main.yml
-[6]: https://nodei.co/npm/open-react-map/
+[6]: https://npm.im/open-react-map/
 [7]: https://github.com/kaiyuanshe/kaiyuanshe.github.io/blob/ba8e396aa190896aaa8a3dee0f9eac654dfce5b3/components/ChinaMap.tsx
