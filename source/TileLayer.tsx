@@ -10,13 +10,7 @@ export interface TileLayerProps {
     type?: 'Normal' | 'Satellite' | 'Terrain';
     data?: 'Map' | 'Annotion' | 'PurplishBlue' | 'Gray' | 'Warm' | 'Hydro';
     vendor?:
-        | 'OSM'
-        | 'Geoq'
-        | 'Google'
-        | 'GaoDe'
-        | 'Tencent'
-        | 'Baidu'
-        | 'TianDiTu';
+        'OSM' | 'Geoq' | 'Google' | 'GaoDe' | 'Tencent' | 'Baidu' | 'TianDiTu';
     option?: {
         key?: string;
         maxZoom?: number;
@@ -35,17 +29,26 @@ export const TileLayer: FC<TileLayerProps> = ({
 
     useEffect(() => {
         const script = document.createElement('script');
+        let layer: ReturnType<typeof tileLayer> | undefined;
 
         script.src = providerURL;
 
         script.onload = () =>
-            tileLayer
+            (layer = tileLayer
                 // @ts-ignore
                 .chinaProvider([vendor, type, data].join('.'), option)
-                .addTo(map);
+                .addTo(map));
+        script.onerror = () =>
+            console.error(`Failed to load map tile provider: ${providerURL}`);
 
         document.body.append(script);
-    }, [map]);
+
+        return () => {
+            script.onload = script.onerror = null;
+            script.remove();
+            layer?.remove();
+        };
+    }, [map, providerURL, type, data, vendor, option]);
 
     return <></>;
 };

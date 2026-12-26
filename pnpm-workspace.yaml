@@ -1,0 +1,11 @@
+packages:
+    - .
+autoInstallPeers: false
+minimumReleaseAge: 0
+overrides:
+  '@lezer/lr': 1.4.13
+allowBuilds:
+  '@parcel/watcher': true
+  '@swc/core': true
+  lmdb: true
+  msgpackr-extract: true

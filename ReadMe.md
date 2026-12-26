@@ -98,10 +98,16 @@ export default function ExampleMap() {
 }
 ```
 
+### Concurrent Address lookups
+
+`OpenReactMapModel.search`, `reverse` and `selectAddress` cancel superseded calls.
+Handle MobX `FlowCancellationError` when calling them directly.
+Cancelling a call does not abort its underlying HTTP request.
+
 [1]: https://www.typescriptlang.org/
 [2]: https://mobx.js.org/
 [3]: https://react.dev/
 [4]: https://libraries.io/npm/open-react-map
 [5]: https://github.com/idea2app/OpenReactMap/actions/workflows/main.yml
-[6]: https://nodei.co/npm/open-react-map/
+[6]: https://npm.im/open-react-map/
 [7]: https://github.com/kaiyuanshe/kaiyuanshe.github.io/blob/ba8e396aa190896aaa8a3dee0f9eac654dfce5b3/components/ChinaMap.tsx

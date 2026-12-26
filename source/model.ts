@@ -1,6 +1,7 @@
 import { HTTPClient } from 'koajax';
 import { LatLngTuple } from 'leaflet';
 import { computed, observable } from 'mobx';
+import { latest, latestScope, waitFor } from 'mobx-restful';
 import { buildURLData } from 'web-utility';
 
 export type CoordinateValue = `${number}.${number}`;
@@ -66,6 +67,13 @@ export class OpenReactMapModel {
     @observable
     accessor reversedAddress: AddressLocation | undefined;
 
+    @observable
+    accessor selectedPosition: LatLngTuple | undefined;
+
+    selectedAddress?: string;
+
+    private addressScope = latestScope();
+
     @computed
     get reversedAddressText() {
         return (
@@ -91,37 +99,87 @@ export class OpenReactMapModel {
     /**
      * @see https://nominatim.org/release-docs/develop/api/Search/
      */
-    async search(address: string) {
-        const { body } = await this.nominatimClient.get<PossibleLocation[]>(
-            `search?${new URLSearchParams({ q: address, format: 'json' })}`
+    search = latest(function* (this: OpenReactMapModel, address: string) {
+        if (address === this.selectedAddress) return this.searchList;
+
+        this.addressScope.cancel();
+        this.selectedPosition = undefined;
+        this.selectedAddress = undefined;
+
+        const { body } = yield* waitFor(
+            this.nominatimClient.get<PossibleLocation[]>(
+                `search?${new URLSearchParams({ q: address, format: 'json' })}`
+            )
         );
+        if (!Array.isArray(body))
+            throw new Error('Nominatim search returned an invalid response.');
+
         return (this.searchList = body);
-    }
+    });
 
     /**
      * @see https://nominatim.org/release-docs/develop/api/Reverse/
      */
-    async reverse(lat: number, lon: number) {
-        const { body } = await this.nominatimClient.get<AddressLocation>(
-            `reverse?${buildURLData({ lat, lon, format: 'json' })}`
+    reverse = this.addressScope.wrap(function* (
+        this: OpenReactMapModel,
+        lat: number,
+        lon: number
+    ) {
+        const { body } = yield* waitFor(
+            this.nominatimClient.get<AddressLocation | { error: string }>(
+                `reverse?${buildURLData({ lat, lon, format: 'json' })}`
+            )
         );
-        return (this.reversedAddress = body);
-    }
 
-    static addressTextOf({
-        address: {
-            country,
-            state,
-            state_district,
-            town,
-            village,
-            road,
-            neighbourhood,
-            building,
-            house_number,
-            amenity
-        }
-    }: AddressLocation) {
+        if (
+            !body ||
+            typeof body !== 'object' ||
+            !('address' in body) ||
+            !body.address ||
+            typeof body.address !== 'object' ||
+            typeof body.display_name !== 'string'
+        )
+            throw new Error(
+                `Nominatim reverse geocoding returned no address: ${JSON.stringify(body)}`
+            );
+        return (this.reversedAddress = body);
+    });
+
+    selectAddress = this.addressScope.wrap(function* (
+        this: OpenReactMapModel,
+        lat: number,
+        lon: number
+    ) {
+        this.search.cancel();
+        this.selectedPosition = [lat, lon];
+
+        const location = yield* waitFor(this.reverse(lat, lon));
+
+        const address =
+            OpenReactMapModel.addressTextOf(location, '') ||
+            location.display_name;
+        this.selectedAddress = address;
+
+        return { title: location.display_name, address };
+    });
+
+    static addressTextOf(
+        {
+            address: {
+                country,
+                state,
+                state_district,
+                town,
+                village,
+                road,
+                neighbourhood,
+                building,
+                house_number,
+                amenity
+            }
+        }: AddressLocation,
+        separator = ' '
+    ) {
         return [
             country,
             state,
@@ -135,6 +193,6 @@ export class OpenReactMapModel {
             amenity
         ]
             .filter(Boolean)
-            .join(' ');
+            .join(separator);
     }
 }
