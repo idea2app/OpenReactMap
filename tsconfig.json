@@ -1,7 +1,7 @@
 {
     "compilerOptions": {
         "target": "ES6",
-        "moduleResolution": "Node",
+        "moduleResolution": "bundler",
         "esModuleInterop": true,
         "useDefineForClassFields": true,
         "jsx": "react-jsx",

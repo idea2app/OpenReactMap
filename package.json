@@ -1,6 +1,6 @@
 {
     "name": "open-react-map",
-    "version": "0.9.1",
+    "version": "0.9.3",
     "license": "LGPL-3.0-or-later",
     "author": "shiy2008@gmail.com",
     "description": "Compatible Map component supports Geo services with Freedom or Open API, based on TypeScript, MobX & React.",
@@ -27,13 +27,14 @@
     "types": "dist/index.d.ts",
     "main": "dist/index.js",
     "dependencies": {
-        "@swc/helpers": "^0.5.17",
-        "@types/leaflet": "^1.9.20",
-        "koajax": "^3.1.2",
+        "@swc/helpers": "^0.5.24",
+        "@types/leaflet": "^1.9.23",
+        "koajax": "^3.3.4",
         "leaflet": "^1.9.4",
-        "mobx-react-helper": "^0.5.1",
+        "mobx-react-helper": "^0.5.4",
+        "mobx-restful": "^2.2.0",
         "react-leaflet": "^5.0.0",
-        "web-utility": "^4.6.0"
+        "web-utility": "^4.8.4"
     },
     "peerDependencies": {
         "mobx": ">=6.11",
@@ -42,40 +43,33 @@
         "react-dom": ">=19"
     },
     "devDependencies": {
-        "@parcel/config-default": "~2.15.4",
-        "@parcel/packager-ts": "~2.15.4",
-        "@parcel/transformer-typescript-tsc": "~2.15.4",
-        "@parcel/transformer-typescript-types": "~2.15.4",
-        "@types/react": "^19.1.13",
-        "@types/react-dom": "^19.1.9",
+        "@parcel/config-default": "~2.16.4",
+        "@parcel/packager-ts": "~2.16.4",
+        "@parcel/transformer-typescript-tsc": "~2.16.4",
+        "@parcel/transformer-typescript-types": "~2.16.4",
+        "@shikijs/langs": "^4.8.2",
+        "@swc-node/register": "^1.12.1",
+        "@swc/core": "^1.16.32",
+        "@types/node": "^26.6.12",
+        "@types/react": "^19.3.4",
+        "@types/react-dom": "^19.3.0",
+        "bootstrap": "^6.0.0-alpha.2",
+        "buffer": "^6.0.3",
+        "cross-env": "^10.1.0",
         "husky": "^9.1.7",
-        "idea-react": "^2.0.0-rc.13",
-        "koapache": "^2.2.2",
-        "lint-staged": "^16.1.6",
-        "mobx": "^6.13.7",
-        "mobx-react": "^9.2.0",
-        "parcel": "~2.15.4",
-        "prettier": "^3.6.2",
-        "prismjs": "^1.30.0",
+        "idea-react": "^3.0.0-rc.9",
+        "koapache": "^3.0.0",
+        "lint-staged": "^17.7.1",
+        "mobx": "^7.1.9",
+        "mobx-react": "^10.0.4",
+        "parcel": "~2.16.4",
+        "prettier": "^3.10.3",
         "process": "^0.11.10",
-        "react": "^19.1.1",
-        "react-bootstrap": "^2.10.10",
-        "react-dom": "^19.1.1",
-        "typedoc": "^0.28.13",
-        "typedoc-plugin-mdn-links": "^5.0.9",
-        "typescript": "~5.9.2"
-    },
-    "resolutions": {
-        "mobx-react-helper": "$mobx-react-helper"
-    },
-    "pnpm": {
-        "onlyBuiltDependencies": [
-            "@parcel/watcher",
-            "@swc/core",
-            "core-js",
-            "lmdb",
-            "msgpackr-extract"
-        ]
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "typedoc": "^0.28.20",
+        "typedoc-plugin-mdn-links": "^5.1.1",
+        "typescript": "~6.0.3"
     },
     "prettier": {
         "singleQuote": true,
@@ -92,9 +86,13 @@
             "optimize": true
         }
     },
+    "@parcel/resolver-default": {
+        "packageExports": true
+    },
     "scripts": {
         "prepare": "husky",
-        "test": "lint-staged  &&  tsc --noEmit",
+        "debug": "tsc --noEmit -p test/tsconfig.json  &&  cross-env SWCRC=true node --require @swc-node/register --test test/*.test.ts",
+        "test": "lint-staged  &&  tsc --noEmit  &&  npm run debug",
         "preview": "cd preview/  &&  rm -rf ../.parcel-cache dist/  &&  parcel",
         "pack-preview": "cd preview/  &&  rm -rf ../.parcel-cache dist/  &&  parcel build --public-url=. --dist-dir=../docs/preview/",
         "pack-docs": "rm -rf docs/  &&  typedoc source/",

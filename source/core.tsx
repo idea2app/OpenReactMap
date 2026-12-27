@@ -1,4 +1,8 @@
-import { LeafletEventHandlerFnMap, LeafletMouseEventHandlerFn } from 'leaflet';
+import {
+    LatLngTuple,
+    LeafletEventHandlerFnMap,
+    LeafletMouseEventHandlerFn
+} from 'leaflet';
 import { computed } from 'mobx';
 import { observer } from 'mobx-react';
 import { ObservedComponent, reaction } from 'mobx-react-helper';
@@ -11,7 +15,8 @@ import {
     MarkerProps,
     Popup,
     TileLayer,
-    Tooltip
+    Tooltip,
+    useMapEvent
 } from 'react-leaflet';
 import { CamelEventName } from 'web-utility';
 
@@ -21,9 +26,11 @@ import { OpenReactMapModel } from './model';
 export type LeafLetComponent = 'TileLayer' | 'Marker';
 
 export type MapEvent<N extends LeafLetComponent> = {
-    [K in keyof LeafletEventHandlerFnMap as `on${N}${Capitalize<
-        CamelEventName<K>
-    >}`]: LeafletEventHandlerFnMap[K];
+    [
+        K in keyof LeafletEventHandlerFnMap as `on${N}${Capitalize<
+            CamelEventName<K>
+        >}`
+    ]: LeafletEventHandlerFnMap[K];
 };
 
 export interface MarkerMeta extends Pick<MarkerProps, 'position'> {
@@ -50,6 +57,15 @@ export type OpenReactMapProps = PropsWithChildren<
         }
 >;
 
+const MapClickHandler = ({
+    onClick
+}: {
+    onClick: LeafletMouseEventHandlerFn;
+}) => {
+    useMapEvent('click', onClick);
+    return null;
+};
+
 @observer
 export class OpenReactMap extends ObservedComponent<OpenReactMapProps> {
     static displayName = 'OpenReactMap';
@@ -75,10 +91,13 @@ export class OpenReactMap extends ObservedComponent<OpenReactMapProps> {
     }
 
     @computed
-    get position(): [number, number] | undefined {
+    get position(): LatLngTuple | undefined {
         const [location] = this.store.searchList;
 
-        return location && [+location.lat, +location.lon];
+        return (
+            this.store.selectedPosition ||
+            (location && [+location.lat, +location.lon])
+        );
     }
 
     @computed
@@ -98,12 +117,13 @@ export class OpenReactMap extends ObservedComponent<OpenReactMapProps> {
     }
 
     componentDidMount() {
+        super.componentDidMount();
         this.search();
     }
 
     @reaction(({ observedProps }) => observedProps.address)
     search(address = this.props.address) {
-        if (address) this.store.search(address);
+        if (address) return this.store.search(address);
     }
 
     changeAddress: LeafletMouseEventHandlerFn = async ({
@@ -113,39 +133,9 @@ export class OpenReactMap extends ObservedComponent<OpenReactMapProps> {
 
         if (!onChange) return;
 
-        const location = await this.store.reverse(lat, lng);
+        const address = await this.store.selectAddress(lat, lng);
 
-        if (!location) return;
-
-        const {
-            country,
-            state,
-            state_district,
-            town,
-            village,
-            road,
-            neighbourhood,
-            building,
-            house_number,
-            amenity
-        } = location.address;
-
-        const address = [
-            country,
-            state,
-            state_district,
-            town,
-            village,
-            road,
-            neighbourhood,
-            building,
-            house_number,
-            amenity
-        ]
-            .filter(Boolean)
-            .join('');
-
-        onChange({ title: location.display_name, address });
+        if (address) onChange(address);
     };
 
     renderAttribution() {
@@ -200,14 +190,9 @@ export class OpenReactMap extends ObservedComponent<OpenReactMapProps> {
                 {...{ style, center, zoom, ...props }}
                 doubleClickZoom={!onChange}
                 touchZoom={!onChange}
-                ref={
-                    onChange &&
-                    (map => {
-                        map?.on('click', this.changeAddress);
-                    })
-                }
             >
                 {mapRef && <MapExposer mapRef={mapRef} />}
+                {onChange && <MapClickHandler onClick={this.changeAddress} />}
 
                 {renderTileLayer(eventHandlerMap.TileLayer)}
 
